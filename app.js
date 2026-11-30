@@ -483,6 +483,7 @@ function openChat(c, { silent } = {}) {
   $("#emptyState").hidden = true;
   $("#conv").hidden = false;
   $("#main").classList.remove("is-empty");
+  applyWall();
   renderHeader();
   renderAuthors();
   renderCtx();
@@ -510,7 +511,53 @@ function closeChat() {
   $("#emptyState").hidden = false;
   $("#main").classList.add("is-empty");
   document.body.classList.remove("chat-open");
+  applyWall();
   renderList();
+}
+
+/* ---------------- wallpaper (per chat) ---------------- */
+const WALL_COLORS = ["#0b141a", "#1f2c34", "#3b2f2f", "#2d3a2e", "#2a2f45", "#4a2d3d", "#d9dbd5", "#c8e6c9", "#bbdefb", "#ffe0b2", "#f8bbd0", "#e1bee7"];
+function applyWall() {
+  const w = $("#main .wall");
+  const wp = cur && cur.wallpaper;
+  w.style.backgroundImage = "";
+  w.style.backgroundColor = "";
+  w.classList.toggle("custom", !!wp);
+  w.classList.toggle("dim", !!(wp && wp.dim !== false));
+  if (!wp) return;
+  if (wp.type === "image") w.style.backgroundImage = `url("${src(wp.src)}")`;
+  else if (wp.type === "color") w.style.backgroundColor = wp.color;
+}
+function wallpaperSheet(c, after) {
+  const wp = c.wallpaper;
+  const box = sheet("Fondo de pantalla", `
+    <p>Solo cambia el fondo de este chat.</p>
+    <div class="row-btns">
+      <button class="btn green" data-w="photo">${ICON.image}Elegir foto</button>
+      <button class="btn ghost" data-w="default">Predeterminado</button>
+    </div>
+    <div class="field"><label>Color liso</label><div class="swatches">${WALL_COLORS.map(col => `<button class="sw${wp && wp.type === "color" && wp.color === col ? " on" : ""}" data-col="${col}" style="--nc:${col}" aria-label="${col}"></button>`).join("")}</div></div>
+    ${wp ? `<label class="check"><input type="checkbox" data-dim${wp.dim !== false ? " checked" : ""}> Oscurecer un poco el fondo (para que se lean mejor los mensajes)</label>` : ""}
+    <div class="sheet-actions"><button class="btn ghost" data-no>Cerrar</button></div>`);
+  const done = () => { scheduleSave(c); if (cur === c) applyWall(); after && after(); };
+  box.querySelector("[data-no]").onclick = closeTransient;
+  box.querySelector('[data-w="default"]').onclick = () => { c.wallpaper = null; closeTransient(); done(); };
+  box.querySelector('[data-w="photo"]').onclick = async () => {
+    closeTransient();
+    const [f] = await pickFiles("image/*");
+    if (!f) return;
+    try {
+      c.wallpaper = { type: "image", src: await readImage(f, { max: 1600, q: 0.8 }), dim: true };
+      done();
+    } catch { toast("No se ha podido leer la imagen"); }
+  };
+  box.querySelectorAll("[data-col]").forEach(b => b.onclick = () => {
+    c.wallpaper = { type: "color", color: b.dataset.col, dim: false };
+    closeTransient();
+    done();
+  });
+  const dim = box.querySelector("[data-dim]");
+  if (dim) dim.onchange = () => { c.wallpaper.dim = dim.checked; done(); };
 }
 
 function subtitleText(c) {
@@ -1257,6 +1304,7 @@ function openInfo() {
         <label class="li"><span class="li-main"><span>Aviso de cifrado</span><small>El recuadro amarillo del principio</small></span><input type="checkbox" class="toggle" data-f="showE2E"${c.showE2E !== false ? " checked" : ""}></label>
       </div>
       <div class="card">
+        <button class="li" data-act="wall">${ICON.wallpaper}<span class="li-main"><span>Fondo de pantalla</span><small>${c.wallpaper ? (c.wallpaper.type === "image" ? "Foto personalizada" : "Color liso") : "Predeterminado (dibujos)"}</small></span></button>
         <button class="li" data-act="export">${ICON.download}<span class="li-main"><span>Exportar conversación</span><small>Archivo .json para abrirla en otro móvil u ordenador</small></span></button>
         <button class="li danger" data-act="clear">${ICON.block}<span class="li-main"><span>Vaciar chat</span></span></button>
         <button class="li danger" data-act="delete">${ICON.del}<span class="li-main"><span>Eliminar chat</span></span></button>
@@ -1298,6 +1346,8 @@ function openInfo() {
       else doPick();
     } else if (act === "add") {
       addParticipant(c, render);
+    } else if (act === "wall") {
+      wallpaperSheet(c, render);
     } else if (act === "export") {
       exportChat(c);
     } else if (act === "clear") {
@@ -1569,6 +1619,7 @@ function openConvMenu(anchor) {
     { icon: "search", label: "Buscar", fn: openSearch },
     { icon: "eye", label: ui.capture ? "Salir del modo foto" : "Modo foto (captura)", right: ui.capture ? "Activo" : "", fn: toggleCapture },
     { icon: "clock", label: "Hora de los mensajes", right: comp.fixedTs ? hhmm(comp.fixedTs) : "Auto", fn: openTimeForComposer },
+    { icon: "wallpaper", label: "Fondo de pantalla", fn: () => wallpaperSheet(cur) },
     { icon: "download", label: "Exportar (.json)", fn: () => exportChat(cur) },
     "-",
     { icon: "block", label: "Vaciar chat", cls: "danger", fn: () => confirmSheet("¿Vaciar este chat?", "Se borrarán todos los mensajes.", "Vaciar", () => { cur.messages = []; touchChat(); }) },
