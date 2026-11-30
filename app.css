@@ -293,6 +293,12 @@ svg{display:block}
   -webkit-mask-size:420px 420px;mask-size:420px 420px;
 }
 .no-doodles .wall::before{display:none}
+.wall.custom{background-size:cover;background-position:center;background-repeat:no-repeat}
+.wall.custom::before{display:none}
+.wall.custom::after{content:"";position:absolute;inset:0;background:transparent}
+:root[data-theme="dark"] .wall.custom.dim::after{background:rgba(0,0,0,.35)}
+:root[data-theme="light"] .wall.custom.dim::after{background:rgba(255,255,255,.18)}
+.sheet .row-btns .btn svg{width:18px;height:18px;fill:currentColor}
 .main.is-empty .wall{background:var(--rail)}
 .main.is-empty .wall::before{display:none}
 
