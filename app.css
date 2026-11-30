@@ -370,13 +370,20 @@ svg{display:block}
 
 /* day groups + chips */
 .dayg{position:relative}
-.day{
-  position:sticky;top:8px;z-index:3;display:flex;justify-content:center;margin:10px 0 10px;pointer-events:none;
-}
+.day{display:flex;justify-content:center;margin:10px 0 8px;pointer-events:none}
 .day span,.sys span{
   background:var(--sys);color:var(--sys-t);font-size:12.5px;line-height:21px;
   padding:5px 12px 6px;border-radius:7.5px;box-shadow:var(--bshadow);
 }
+.day span,.float-day span{font-size:12px;line-height:16px;padding:3px 9px 4px;border-radius:7px}
+/* floating date: only while scrolling, then fades away */
+.float-day{
+  position:absolute;top:8px;left:0;right:0;z-index:3;display:flex;justify-content:center;
+  pointer-events:none;opacity:0;transform:translateY(-4px);transition:opacity .25s ease,transform .25s ease;
+}
+.float-day span{background:var(--sys);color:var(--sys-t);box-shadow:var(--bshadow)}
+.float-day.show{opacity:1;transform:none}
+.capture .float-day{display:none}
 .sys{display:flex;justify-content:center;margin:10px 0;padding:0 4%}
 .sys span{text-align:center;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
 .e2e{display:flex;justify-content:center;margin:4px 0 12px}
@@ -946,7 +953,8 @@ select.fld{appearance:none;-webkit-appearance:none;cursor:pointer}
   .skin-ios .bubble.media .txt{padding:4px 8px 6px}
   .skin-ios .ph{border-radius:15px}
   .skin-ios .reacts{border-radius:14px;height:26px}
-  .skin-ios .day span,.skin-ios .sys span{border-radius:12px;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:none;font-size:13px}
+  .skin-ios .day span,.skin-ios .sys span,.skin-ios .float-day span{border-radius:12px;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:none;font-size:13px}
+  .skin-ios .day span,.skin-ios .float-day span{font-size:12px;border-radius:10px;padding:3px 9px 4px}
   .skin-ios .e2e span{border-radius:14px;box-shadow:none}
 
   /* composer */
