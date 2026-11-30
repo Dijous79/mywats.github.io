@@ -1,750 +1,125 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WhatsApp Chat Viewer</title>
-<style>
-  :root{
-    --wa-green:#008069;
-    --wa-bg:#dbeafe;
-    --bubble-in:#ffffff;
-    --bubble-out:#d9fdd3;
-    --panel:#f0f2f5;
-    --text:#111b21;
-    --muted:#667781;
-    --tick:#53bdeb;
-  }
-  *{box-sizing:border-box}
-  html,body{height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-  body{
-    margin:0;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    background:#d1d7db;
-    color:var(--text);
-    display:flex;
-    flex-direction:column;
-    height:100vh;
-    overflow:hidden;
-  }
-
-  /* ---------- Drop / upload landing ---------- */
-  #landing{
-    flex:1;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    flex-direction:column;
-    gap:20px;
-    padding:24px;
-    text-align:center;
-  }
-  #landing h1{color:var(--wa-green);margin:0;font-size:26px}
-  #landing p{color:var(--muted);margin:0;max-width:520px;line-height:1.5}
-  .dropzone{
-    border:3px dashed #9aa6ad;
-    border-radius:16px;
-    padding:48px 56px;
-    background:#fff;
-    transition:.15s;
-    cursor:pointer;
-    max-width:560px;
-  }
-  .dropzone.drag{border-color:var(--wa-green);background:#eafff4;transform:scale(1.01)}
-  .dropzone .icon{font-size:48px}
-  .btn{
-    background:var(--wa-green);color:#fff;border:none;border-radius:24px;
-    padding:11px 24px;font-size:15px;cursor:pointer;font-weight:600;
-  }
-  .btn:hover{filter:brightness(1.08)}
-  .hint{font-size:13px;color:var(--muted)}
-
-  /* ---------- App layout ---------- */
-  #app{display:none;flex-direction:column;height:100%;width:100%;}
-  header.topbar{
-    background:var(--panel);
-    display:flex;align-items:center;gap:12px;position:relative;
-    padding:9px 16px;border-bottom:1px solid #d1d7db;flex-shrink:0;
-  }
-  .menubtn{
-    flex-shrink:0;background:none;border:none;cursor:pointer;color:#54656f;
-    width:40px;height:40px;border-radius:50%;font-size:22px;line-height:1;
-  }
-  .menubtn:hover{background:#0000000d}
-  .menu{
-    position:absolute;top:56px;right:12px;z-index:30;background:#fff;
-    border-radius:10px;box-shadow:0 6px 22px rgba(0,0,0,.22);
-    padding:8px;min-width:250px;display:flex;flex-direction:column;gap:6px;
-  }
-  .menu[hidden]{display:none}
-  .menu-row{display:flex;align-items:center;gap:8px}
-  .menu-row #search,.menu-row #meSelect{width:100%}
-  .menu-label{
-    font-size:11px;color:var(--muted);font-weight:700;margin-top:4px;
-    text-transform:uppercase;letter-spacing:.4px;
-  }
-  .menu .zoomctl{justify-content:center;gap:16px}
-  .menu .linkbtn{width:100%;text-align:left;padding:9px 6px;font-size:14px;border-radius:6px}
-  .menu .linkbtn:hover{background:#0000000d}
-  .avatar{
-    width:40px;height:40px;border-radius:50%;background:var(--wa-green);
-    color:#fff;display:flex;align-items:center;justify-content:center;
-    font-weight:600;font-size:16px;flex-shrink:0;
-  }
-  .topbar .meta{flex:1;min-width:0}
-  .topbar .meta .name{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .topbar .meta .sub{
-    font-size:12.5px;color:var(--muted);
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
-  }
-  .topbar .tools{display:flex;align-items:center;gap:10px}
-  .topbar select,.topbar input[type=search]{
-    border:1px solid #d1d7db;border-radius:8px;padding:6px 10px;font-size:13px;background:#fff;
-  }
-  .topbar .linkbtn{background:none;border:none;color:var(--wa-green);cursor:pointer;font-size:13px;font-weight:600}
-  .zoomctl{display:flex;align-items:center;gap:6px}
-  .zbtn{
-    width:28px;height:28px;border-radius:6px;border:1px solid #d1d7db;background:#fff;
-    cursor:pointer;font-size:17px;line-height:1;color:var(--wa-green);font-weight:700;
-    display:flex;align-items:center;justify-content:center;
-  }
-  .zbtn:hover{background:#eafff4}
-  #zoomLbl{font-size:12px;color:var(--muted);min-width:38px;text-align:center;cursor:pointer;user-select:none}
-
-  /* ---------- Chat area ---------- */
-  #chat{
-    flex:1;overflow-y:auto;padding:18px 8% 24px;
-    background-color:var(--wa-bg);
-  }
-  .daysep{display:flex;justify-content:center;margin:14px 0}
-  .daysep span{
-    background:#ffffffcc;color:#54656f;font-size:12.5px;padding:5px 12px;
-    border-radius:8px;box-shadow:0 1px 1px rgba(0,0,0,.06);text-transform:uppercase;letter-spacing:.3px;
-  }
-  .sysmsg{display:flex;justify-content:center;margin:8px 0}
-  .sysmsg span{
-    background:#fff5d6;color:#54656f;font-size:12.5px;padding:5px 12px;
-    border-radius:8px;box-shadow:0 1px 1px rgba(0,0,0,.06);text-align:center;max-width:80%;
-  }
-
-  .row{display:flex;margin:2px 0;}
-  .row.out{justify-content:flex-end}
-  .row.in{justify-content:flex-start}
-  .bubble{
-    position:relative;max-width:65%;border-radius:8px;padding:6px 9px 8px;
-    box-shadow:0 1px .5px rgba(0,0,0,.13);font-size:calc(14.2px * var(--z,1));line-height:1.35;
-    word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap;
-  }
-  .row.in  .bubble{background:var(--bubble-in);border-top-left-radius:0}
-  .row.out .bubble{background:var(--bubble-out);border-top-right-radius:0}
-  .bubble .sender{font-size:0.9em;font-weight:600;margin-bottom:2px;color:#e542a3}
-  .bubble.sticker-only{background:transparent!important;box-shadow:none;padding:0}
-  .bubble .time{
-    font-size:0.78em;color:var(--muted);float:right;margin:6px 0 -2px 8px;user-select:none;white-space:nowrap;
-  }
-  .bubble .edited{font-size:0.78em;color:var(--muted);font-style:italic}
-  .bubble .body{display:inline}
-  .bubble.highlight{outline:3px solid #ffd54a;outline-offset:1px}
-
-  /* media */
-  .bubble img.photo,.bubble video{
-    max-width:calc(330px * var(--z,1));width:100%;border-radius:6px;display:block;margin-bottom:4px;cursor:pointer;background:#0001;
-  }
-  .bubble img.sticker{width:calc(130px * var(--z,1));height:auto;display:block}
-  .bubble audio{width:280px;max-width:60vw;margin:2px 0;display:block}
-
-  /* custom audio player (sizes in em so they scale with zoom) */
-  .aud{display:flex;align-items:center;gap:0.63em;width:19em;max-width:62vw;margin:0.2em 0;}
-  .aud-play{
-    flex-shrink:0;width:2.7em;height:2.7em;border-radius:50%;border:none;cursor:pointer;
-    background:var(--wa-green);color:#fff;font-size:1.1em;line-height:1;
-    display:flex;align-items:center;justify-content:center;
-  }
-  .aud-play:hover{filter:brightness(1.08)}
-  .aud-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:0.2em}
-  .aud-wave{
-    display:flex;align-items:center;gap:0.14em;height:2.1em;cursor:pointer;width:100%;
-  }
-  .aud-bar{
-    flex:1;min-width:0.14em;border-radius:0.14em;background:#b9c6bf;height:25%;
-  }
-  .aud-bar.played{background:var(--wa-green)}
-  .aud-row{display:flex;justify-content:space-between;align-items:center}
-  .aud-time{font-size:0.78em;color:var(--muted);font-variant-numeric:tabular-nums}
-  .aud-rate{
-    font-size:0.78em;color:var(--wa-green);background:#0000;border:none;cursor:pointer;
-    font-weight:700;padding:0 2px;
-  }
-  .doc{
-    display:flex;align-items:center;gap:0.7em;background:#0000000a;border-radius:8px;
-    padding:0.7em 0.85em;margin-bottom:0.28em;text-decoration:none;color:inherit;min-width:14em;
-  }
-  .doc .dicon{font-size:1.85em}
-  .doc .dinfo{min-width:0}
-  .doc .dname{font-weight:600;font-size:0.95em;word-break:break-all}
-  .doc .dtype{font-size:0.81em;color:var(--muted)}
-  .missing{font-style:italic;color:var(--muted);font-size:0.92em}
-
-  /* lightbox */
-  #lightbox{
-    display:none;position:fixed;inset:0;background:#000000ee;z-index:50;
-    align-items:center;justify-content:center;flex-direction:column;
-  }
-  #lightbox.open{display:flex}
-  #lightbox img,#lightbox video{max-width:92vw;max-height:88vh;border-radius:6px}
-  #lightbox .close{position:absolute;top:18px;right:24px;color:#fff;font-size:34px;cursor:pointer;line-height:1}
-  .countbar{font-size:12.5px;color:var(--muted);padding:4px 0;text-align:center}
-
-  /* ---------- Mobile / responsive ---------- */
-  @media (max-width:640px){
-    #landing{padding:16px;gap:14px}
-    #landing h1{font-size:21px}
-    .dropzone{padding:30px 20px;width:100%}
-
-    .topbar{padding:8px 10px;gap:8px}
-    .avatar{width:36px;height:36px;font-size:15px}
-    .topbar .meta .name{font-size:15px}
-    /* dropdown menu spans most of the width on phones */
-    .menu{left:10px;right:10px;min-width:0;top:52px}
-    .menu-row #search{font-size:16px;padding:10px 12px}
-    .zbtn{width:38px;height:38px;font-size:20px}
-
-    #chat{padding:12px 10px 18px}
-    .bubble{max-width:85%;font-size:15px;padding:6px 8px 8px}
-    .bubble img.photo,.bubble video{max-width:78vw}
-    .bubble audio{width:100%;max-width:78vw}
-    .bubble img.sticker{width:110px}
-    .doc{min-width:0;max-width:78vw}
-  }
-
-  @media (hover:none){
-    .bubble img.photo,.bubble video{-webkit-tap-highlight-color:transparent}
-  }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#161717">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Crea y visualiza conversaciones con el aspecto de WhatsApp. Todo se guarda solo en tu navegador.">
+<title>MyWats</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2321c063'/%3E%3Cpath d='M9 10h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5 4v-4H9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
-
-<!-- Landing -->
-<div id="landing">
-  <h1>💬 WhatsApp Chat Viewer</h1>
-  <p>Select a WhatsApp-exported folder (the one that contains <code>_chat.txt</code> plus its photos, audio, stickers and documents). Everything is read locally in your browser — nothing is uploaded anywhere.</p>
-  <div class="dropzone" id="dropzone">
-    <div class="icon">📁</div>
-    <p style="margin:14px 0 18px;color:var(--text);font-weight:600">Drag &amp; drop the chat folder here</p>
-    <button class="btn" id="pickBtn">Choose folder…</button>
-    <input type="file" id="folderInput" webkitdirectory directory multiple hidden>
-  </div>
-  <div class="hint">Works fully offline. Supports photos, videos, voice notes, stickers, GIFs, PDFs and contacts.</div>
-</div>
-
-<!-- App -->
 <div id="app">
-  <header class="topbar">
-    <div class="avatar" id="hdrAvatar">?</div>
-    <div class="meta">
-      <div class="name" id="hdrName">Chat</div>
-      <div class="sub" id="hdrSub"></div>
-    </div>
-    <button class="menubtn" id="menuBtn" title="Options" aria-label="Options">⋮</button>
 
-    <div class="menu" id="menu" hidden>
-      <div class="menu-row">
-        <input type="search" id="search" placeholder="🔍 Search messages">
-      </div>
-      <div class="menu-label">Zoom</div>
-      <div class="menu-row zoomctl">
-        <button class="zbtn" id="zoomOut" title="Zoom out (more messages)">−</button>
-        <span id="zoomLbl" title="Reset zoom">100%</span>
-        <button class="zbtn" id="zoomIn" title="Zoom in (bigger messages)">+</button>
-      </div>
-      <div class="menu-label">You (right side)</div>
-      <div class="menu-row">
-        <select id="meSelect" title="Who is 'you' (right side)"></select>
-      </div>
-      <div class="menu-row">
-        <button class="linkbtn" id="resetBtn">📂 Open another chat</button>
-      </div>
+  <!-- ===== Left rail (desktop) ===== -->
+  <nav class="rail" aria-label="Navegación">
+    <button class="rail-btn on" title="Chats" data-i="chatsFill"></button>
+    <button class="rail-btn" title="Llamadas" data-i="call" data-deco></button>
+    <button class="rail-btn" title="Estados" data-i="status" data-deco></button>
+    <button class="rail-btn" title="Canales" data-i="channels" data-deco></button>
+    <button class="rail-btn" title="Comunidades" data-i="communities" data-deco></button>
+    <div class="grow"></div>
+    <button class="rail-btn" title="Ajustes" id="railSettings" data-i="settings"></button>
+  </nav>
+
+  <!-- ===== Chat list ===== -->
+  <aside class="side" id="side">
+    <header class="side-head">
+      <h1 class="side-title"><span class="t-desk">Chats</span><span class="t-mob">WhatsApp</span></h1>
+      <div class="grow"></div>
+      <button class="ib only-mob" title="Cámara" data-i="cameraOutline" data-deco></button>
+      <button class="ib" id="listMenuBtn" title="Menú" data-i="more"></button>
+      <button class="new-btn only-desk" id="newChatBtn" title="Nuevo chat" data-i="plus"></button>
+    </header>
+    <label class="search">
+      <span class="search-ic" data-i="search"></span>
+      <input id="listSearch" type="search" placeholder="Buscar un chat o iniciar uno nuevo" autocomplete="off">
+    </label>
+    <div class="filters" id="filters">
+      <button class="fchip on" data-f="all">Todos</button>
+      <button class="fchip" data-f="unread">No leídos</button>
+      <button class="fchip" data-f="fav">Favoritos</button>
+      <button class="fchip" data-f="group">Grupos</button>
+      <button class="fchip fplus" title="Nuevo chat" id="filterPlus" data-i="plus"></button>
     </div>
-  </header>
-  <div class="countbar" id="countbar"></div>
-  <div id="chat"></div>
+    <div class="list" id="chatList"></div>
+    <button class="fab only-mob" id="fab" title="Nuevo chat" data-i="newChat"></button>
+    <nav class="bnav only-mob" aria-label="Secciones">
+      <button class="bn on"><span class="bn-ic" data-i="chatsFill"></span><span>Chats</span></button>
+      <button class="bn" data-deco><span class="bn-ic" data-i="status"></span><span>Novedades</span></button>
+      <button class="bn" data-deco><span class="bn-ic" data-i="communities"></span><span>Comunidades</span></button>
+      <button class="bn" data-deco><span class="bn-ic" data-i="call"></span><span>Llamadas</span></button>
+    </nav>
+  </aside>
+
+  <!-- ===== Conversation ===== -->
+  <main class="main" id="main">
+    <div class="wall"></div>
+
+    <div class="empty" id="emptyState">
+      <div class="empty-art" data-i="chatsFill"></div>
+      <h2>MyWats</h2>
+      <p>Crea conversaciones con el aspecto de WhatsApp: añade a la gente, elige quién escribe cada mensaje y pon la foto del grupo.</p>
+      <div class="empty-actions">
+        <button class="btn green" id="emptyNew">Nuevo chat</button>
+        <button class="btn ghost" id="emptyImport">Abrir exportación de WhatsApp</button>
+      </div>
+      <p class="empty-foot"><span data-i="lock"></span> Todo se guarda solo en este navegador.</p>
+    </div>
+
+    <section class="conv" id="conv" hidden>
+      <header class="conv-head">
+        <button class="ib back only-mob" id="backBtn" title="Atrás" data-i="back"></button>
+        <button class="ch-click" id="chInfo" title="Info. del chat">
+          <span id="chAvatar"></span>
+          <span class="ch-meta">
+            <span class="ch-name" id="chName"></span>
+            <span class="ch-sub" id="chSub"></span>
+          </span>
+        </button>
+        <div class="ch-actions">
+          <button class="ib vid" title="Videollamada" data-deco><span data-i="videocam"></span><span class="caret" data-i="caret"></span></button>
+          <button class="ib only-mob" title="Llamada" data-i="call" data-deco></button>
+          <button class="ib only-desk" id="searchBtn" title="Buscar" data-i="search"></button>
+          <button class="ib" id="convMenuBtn" title="Menú" data-i="more"></button>
+        </div>
+        <div class="ch-search" id="chSearch" hidden>
+          <button class="ib" id="searchClose" title="Cerrar búsqueda" data-i="back"></button>
+          <input id="msgSearch" type="search" placeholder="Buscar mensajes…" autocomplete="off">
+          <span class="ch-search-n" id="searchCount"></span>
+        </div>
+      </header>
+
+      <div class="msgs-wrap">
+        <div class="msgs" id="msgs"></div>
+        <button class="to-bottom" id="toBottom" title="Ir al final" data-i="down" hidden></button>
+      </div>
+
+      <footer class="foot" id="foot">
+        <div class="ctx" id="ctxBar" hidden></div>
+        <div class="authors" id="authors"></div>
+        <div class="composer" id="composer">
+          <div class="cbar">
+            <button class="ib only-desk" id="attachBtnD" title="Adjuntar" data-i="plus"></button>
+            <button class="ib" id="emojiBtn" title="Emojis" data-i="mood"></button>
+            <textarea id="input" rows="1" placeholder="Escribe un mensaje" enterkeyhint="send" autocomplete="off"></textarea>
+            <button class="ib only-mob clip" id="attachBtnM" title="Adjuntar" data-i="clip"></button>
+            <button class="ib only-mob" id="camBtn" title="Foto" data-i="camera"></button>
+          </div>
+          <button class="send" id="sendBtn" title="Enviar">
+            <span class="s-mic" data-i="mic"></span><span class="s-send" data-i="send"></span>
+          </button>
+        </div>
+      </footer>
+    </section>
+  </main>
 </div>
 
-<!-- Lightbox -->
-<div id="lightbox"><span class="close" id="lbClose">&times;</span><div id="lbContent"></div></div>
-
-<script>
-"use strict";
-
-// ---------- helpers ----------
-const $ = s => document.querySelector(s);
-const stripMarks = s => (s||"").replace(/[‎‏‪-‮⁦-⁩﻿]/g,"");
-const basename = p => p.split(/[\\/]/).pop();
-const escapeHtml = s => s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-
-const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-
-// file maps
-let fileMap = {};        // basename -> File
-let urlCache = {};       // basename -> objectURL (lazy)
-function urlFor(name){
-  if(!fileMap[name]) return null;
-  if(!urlCache[name]) urlCache[name]=URL.createObjectURL(fileMap[name]);
-  return urlCache[name];
-}
-
-let parsed = [];   // message objects
-let participants = [];
-let meName = null;
-
-// ---------- folder ingestion ----------
-function ingestFiles(files){
-  fileMap={}; urlCache={};
-  let chatFile=null;
-  for(const f of files){
-    const bn = basename(f.name);
-    fileMap[bn]=f;
-    if(bn.toLowerCase()==="_chat.txt") chatFile=f;
-  }
-  if(!chatFile){
-    // try any .txt as fallback
-    const txt = files.find(f=>/\.txt$/i.test(f.name));
-    if(txt) chatFile=txt;
-  }
-  if(!chatFile){ alert("No _chat.txt found in that folder. Make sure you selected a WhatsApp export folder."); return; }
-  const reader=new FileReader();
-  reader.onload=e=>{ buildChat(e.target.result, chatFile); };
-  reader.readAsText(chatFile,"utf-8");
-}
-
-// ---------- parser ----------
-const START_RE = /^\[(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([APap]\.?\s?[Mm]\.?)?\]\s*(.*)$/;
-
-function parseChat(text){
-  const lines = text.split(/\r?\n/);
-  const msgs=[];
-  let cur=null;
-  for(let raw of lines){
-    const line = stripMarks(raw);
-    const m = line.match(START_RE);
-    if(m){
-      if(cur) msgs.push(cur);
-      let [,d,mo,y,hh,mm,ss,ampm,rest]=m;
-      y=y.length===2?("20"+y):y;
-      let hour=parseInt(hh,10);
-      if(ampm){
-        const pm=/p/i.test(ampm);
-        if(pm&&hour<12)hour+=12;
-        if(!pm&&hour===12)hour=0;
-      }
-      const date=new Date(+y,+mo-1,+d,hour,+mm,ss?+ss:0);
-      // split sender: body
-      let sender=null, body=rest;
-      const sm = rest.match(/^([^:]{1,60}?):\s([\s\S]*)$/);
-      if(sm){ sender=sm[1].trim(); body=sm[2]; }
-      cur={date,d:+d,mo:+mo,y:+y,hh:String(hour).padStart(2,"0"),mm,sender,body,raw:rest};
-    } else if(cur){
-      cur.body += "\n"+line;
-    }
-  }
-  if(cur) msgs.push(cur);
-  return msgs;
-}
-
-// classify a message
-function classify(msg){
-  let body = msg.body;
-  let edited=false;
-  // edited markers (multi-language)
-  body = body.replace(/<(?:Se editó este mensaje\.?|This message was edited|Has editado este mensaje)>/gi,()=>{edited=true;return"";}).trim();
-
-  // attachment? forms: <adjunto: file> / <attached: file> / "file (file attached)"
-  let attach=null;
-  let am = body.match(/^<[^:>]*:\s*([^>]+)>$/);
-  if(am) attach=am[1].trim();
-  if(!attach){
-    const am2 = body.match(/^([^\n]+?)\s*\((?:file attached|archivo adjunto|fichero adjunto)\)$/i);
-    if(am2) attach=am2[1].trim();
-  }
-
-  // system / no-sender style content
-  const isSystem = !msg.sender ||
-    /Los mensajes y las llamadas están cifrad|Messages and calls are end-to-end encrypted/i.test(body) ||
-    /^(‎)?(Llamada|Videollamada|Voice call|Video call|Missed voice call|Missed video call|Llamada perdida)\b/i.test(body);
-
-  const mediaOmitted = /^<(?:Multimedia omitido|Media omitted|imagen omitida|audio omitido|video omitido)>$/i.test(body);
-
-  return {...msg, body, edited, attach, isSystem, mediaOmitted};
-}
-
-// media kind from filename
-function mediaKind(name){
-  const ext=(name.split(".").pop()||"").toLowerCase();
-  const up=name.toUpperCase();
-  if(up.includes("STICKER")) return "sticker";
-  if(["jpg","jpeg","png","gif","webp"].includes(ext)){
-    return (ext==="webp") ? "sticker" : (ext==="gif"?"image":"image");
-  }
-  if(["mp4","mov","m4v","3gp","webm"].includes(ext)) return "video";
-  if(["opus","mp3","ogg","m4a","aac","wav"].includes(ext)) return "audio";
-  if(ext==="pdf") return "pdf";
-  if(ext==="vcf") return "contact";
-  return "file";
-}
-
-// ---------- rendering ----------
-function buildChat(text){
-  parsed = parseChat(text).map(classify);
-  participants = [...new Set(parsed.filter(m=>m.sender).map(m=>m.sender))];
-
-  // guess "me": prefer a sender whose name isn't in the folder title; else last participant
-  meName = guessMe();
-
-  // header
-  const other = participants.find(p=>p!==meName) || participants[0] || "Chat";
-  $("#hdrName").textContent = other;
-  $("#hdrAvatar").textContent = (other[0]||"?").toUpperCase();
-  const MAXNAMES=5;
-  $("#hdrSub").textContent = participants.length>MAXNAMES
-    ? participants.slice(0,MAXNAMES).join(", ")+", …+"+(participants.length-MAXNAMES)+" more"
-    : participants.join(", ");
-  $("#hdrSub").title = participants.join(", ");
-
-  // me selector
-  const sel=$("#meSelect");
-  sel.innerHTML = participants.map(p=>`<option ${p===meName?"selected":""}>${escapeHtml(p)}</option>`).join("");
-  sel.onchange = ()=>{ meName=sel.value; renderMessages(); };
-
-  $("#landing").style.display="none";
-  $("#app").style.display="flex";
-  renderMessages();
-}
-
-function guessMe(){
-  if(participants.length<=1) return participants[0]||null;
-  // try to read folder title from any file path
-  let title="";
-  for(const k in fileMap){ const wp=fileMap[k].webkitRelativePath; if(wp){title=wp.split(/[\\/]/)[0];break;} }
-  title=title.toLowerCase();
-  const notInTitle = participants.filter(p=>!title.includes(p.toLowerCase().split(" ")[0]));
-  if(notInTitle.length===1) return notInTitle[0];
-  return participants[participants.length-1];
-}
-
-function renderMessages(filter){
-  const chat=$("#chat");
-  chat.innerHTML="";
-  let lastDay="";
-  let shown=0;
-  const q=(filter||"").toLowerCase().trim();
-
-  for(const m of parsed){
-    if(q && !( (m.body||"").toLowerCase().includes(q) || (m.sender||"").toLowerCase().includes(q) )) continue;
-    shown++;
-
-    const dayKey = m.date.toDateString();
-    if(dayKey!==lastDay){
-      lastDay=dayKey;
-      const sep=document.createElement("div");
-      sep.className="daysep";
-      sep.innerHTML=`<span>${m.date.getDate()} ${MONTHS[m.date.getMonth()]} ${m.date.getFullYear()}</span>`;
-      chat.appendChild(sep);
-    }
-
-    if(m.isSystem){
-      const s=document.createElement("div");
-      s.className="sysmsg";
-      s.innerHTML=`<span>${escapeHtml(m.body||"")}</span>`;
-      chat.appendChild(s);
-      continue;
-    }
-
-    const out = m.sender===meName;
-    const row=document.createElement("div");
-    row.className="row "+(out?"out":"in");
-
-    const bub=document.createElement("div");
-    bub.className="bubble";
-
-    let inner="";
-    const showSender = !out && participants.length>2; // show name only in groups
-    if(showSender) inner+=`<div class="sender">${escapeHtml(m.sender)}</div>`;
-
-    let isStickerOnly=false;
-
-    if(m.attach){
-      const name=m.attach;
-      const url=urlFor(name);
-      if(!url){
-        inner+=`<div class="missing">📎 ${escapeHtml(name)} (file not found in folder)</div>`;
-      }else{
-        const kind=mediaKind(name);
-        if(kind==="image"){
-          inner+=`<img class="photo" src="${url}" loading="lazy" data-lb="img" data-src="${url}">`;
-        }else if(kind==="sticker"){
-          inner+=`<img class="sticker" src="${url}" loading="lazy">`;
-          isStickerOnly = true;
-        }else if(kind==="video"){
-          inner+=`<video src="${url}" controls preload="metadata" data-lb="video" data-src="${url}"></video>`;
-        }else if(kind==="audio"){
-          inner+=`<div class="aud">
-                    <button class="aud-play" aria-label="play">▶</button>
-                    <div class="aud-mid">
-                      <div class="aud-wave">${'<span class="aud-bar"></span>'.repeat(NBARS)}</div>
-                      <div class="aud-row">
-                        <span class="aud-time">0:00</span>
-                        <button class="aud-rate" title="Playback speed">1x</button>
-                      </div>
-                    </div>
-                    <audio preload="metadata" src="${url}"></audio>
-                  </div>`;
-        }else{
-          const icon = kind==="pdf"?"📄":kind==="contact"?"👤":"📎";
-          inner+=`<a class="doc" href="${url}" target="_blank" download="${escapeHtml(name)}">
-                    <span class="dicon">${icon}</span>
-                    <span class="dinfo"><span class="dname">${escapeHtml(name)}</span>
-                    <span class="dtype">${kind==="contact"?"Contact card":kind.toUpperCase()+" document"}</span></span>
-                  </a>`;
-        }
-      }
-    } else if(m.mediaOmitted){
-      inner+=`<div class="missing">🚫 media omitted from export</div>`;
-    }
-
-    // text body (only if not a pure attachment line)
-    const textPart = m.attach ? "" : m.body;
-    if(textPart && textPart.trim()){
-      inner+=`<span class="body">${linkify(escapeHtml(textPart))}</span>`;
-    }
-    if(isStickerOnly && (!textPart||!textPart.trim())) bub.classList.add("sticker-only");
-
-    const editedTag = m.edited?` <span class="edited">edited</span>`:"";
-    if(!bub.classList.contains("sticker-only"))
-      inner+=`<span class="time">${m.hh}:${m.mm}${editedTag}</span>`;
-
-    bub.innerHTML=inner;
-    row.appendChild(bub);
-    chat.appendChild(row);
-  }
-
-  $("#countbar").textContent = q ? `${shown} message(s) matching “${filter}”` : `${shown} messages`;
-  if(!q) chat.scrollTop = chat.scrollHeight;
-  observeWaves();
-}
-
-function linkify(s){
-  return s.replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:#027eb5">$1</a>');
-}
-
-// ---------- lightbox ----------
-const lb=$("#lightbox"), lbc=$("#lbContent");
-document.addEventListener("click",e=>{
-  const t=e.target;
-  if(t.dataset && t.dataset.lb){
-    lbc.innerHTML = t.dataset.lb==="img"
-      ? `<img src="${t.dataset.src}">`
-      : `<video src="${t.dataset.src}" controls autoplay></video>`;
-    lb.classList.add("open");
-  }
-});
-$("#lbClose").onclick=()=>{lb.classList.remove("open");lbc.innerHTML="";};
-lb.addEventListener("click",e=>{if(e.target===lb){lb.classList.remove("open");lbc.innerHTML="";}});
-
-// ---------- wiring ----------
-$("#pickBtn").onclick=()=>$("#folderInput").click();
-$("#folderInput").onchange=e=>ingestFiles([...e.target.files]);
-$("#resetBtn").onclick=()=>{ $("#menu").hidden=true; $("#app").style.display="none"; $("#landing").style.display="flex"; parsed=[]; };
-
-// ⋮ options menu
-const menuEl=$("#menu"), menuBtn=$("#menuBtn");
-menuBtn.onclick=e=>{ e.stopPropagation(); menuEl.hidden=!menuEl.hidden; };
-document.addEventListener("click",e=>{
-  if(!menuEl.hidden && !menuEl.contains(e.target) && e.target!==menuBtn) menuEl.hidden=true;
-});
-document.addEventListener("keydown",e=>{ if(e.key==="Escape") menuEl.hidden=true; });
-
-let searchTimer;
-$("#search").oninput=e=>{ clearTimeout(searchTimer); const v=e.target.value; searchTimer=setTimeout(()=>renderMessages(v),180); };
-
-// drag & drop (folder)
-const dz=$("#dropzone");
-["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("drag");}));
-["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("drag");}));
-dz.addEventListener("drop",async e=>{
-  e.preventDefault();
-  const items=[...e.dataTransfer.items];
-  const entries=items.map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
-  if(entries.length){
-    const files=[];
-    for(const en of entries) await walkEntry(en,files);
-    ingestFiles(files);
-  }else{
-    ingestFiles([...e.dataTransfer.files]);
-  }
-});
-// ---------- zoom ----------
-let zoom=1;
-function applyZoom(){
-  const chat=$("#chat");
-  // Use CSS `zoom` to scale the whole conversation (text + media) uniformly.
-  // This is immune to mobile font auto-sizing, which made the old font-size
-  // approach silently fail on phones. Fallback to transform where unsupported.
-  if(window.CSS && CSS.supports && CSS.supports("zoom","2")){
-    chat.style.transform="";
-    chat.style.width="";
-    chat.style.zoom = zoom;
-  } else {
-    chat.style.zoom="";
-    chat.style.transformOrigin="top left";
-    chat.style.transform = "scale("+zoom+")";
-    chat.style.width = (100/zoom)+"%";
-  }
-  $("#zoomLbl").textContent=Math.round(zoom*100)+"%";
-}
-$("#zoomIn").onclick =()=>{ zoom=Math.min(2.2,zoom+0.1); applyZoom(); };
-$("#zoomOut").onclick=()=>{ zoom=Math.max(0.6,zoom-0.1); applyZoom(); };
-$("#zoomLbl").onclick =()=>{ zoom=1; applyZoom(); };
-
-// ---------- custom audio players (event delegation) ----------
-const NBARS=42;
-const fmtT = s => { if(!isFinite(s))return"0:00"; s=Math.floor(s); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
-const RATES=[1,1.5,2,0.75];
-
-// ---- waveform decoding (lazy, when scrolled into view) ----
-let audioCtx=null;
-function getCtx(){ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
-let decodeQueue=[], decoding=0;
-function enqueueWave(box){
-  if(box.dataset.wave) return;            // already queued/done
-  box.dataset.wave="queued";
-  decodeQueue.push(box);
-  pumpQueue();
-}
-function pumpQueue(){
-  while(decoding<2 && decodeQueue.length){
-    const box=decodeQueue.shift();
-    decoding++;
-    decodeWave(box).finally(()=>{ decoding--; pumpQueue(); });
-  }
-}
-async function decodeWave(box){
-  const a=box.querySelector("audio");
-  try{
-    const buf=await fetch(a.src).then(r=>r.arrayBuffer());
-    const audio=await getCtx().decodeAudioData(buf);
-    const data=audio.getChannelData(0);
-    const block=Math.floor(data.length/NBARS);
-    const peaks=[];
-    let max=0;
-    for(let i=0;i<NBARS;i++){
-      let sum=0;
-      const start=i*block;
-      for(let j=0;j<block;j+=64){ const v=Math.abs(data[start+j]||0); if(v>sum)sum=v; }
-      peaks.push(sum); if(sum>max)max=sum;
-    }
-    const bars=box.querySelectorAll(".aud-bar");
-    bars.forEach((b,i)=>{
-      const h=max?Math.max(8,Math.round((peaks[i]/max)*100)):20;
-      b.style.height=h+"%";
-    });
-    box.dataset.wave="done";
-  }catch(err){
-    // decoding not supported for this format/browser: leave neutral bars
-    box.dataset.wave="failed";
-  }
-}
-const waveObserver=new IntersectionObserver(entries=>{
-  for(const en of entries){
-    if(en.isIntersecting){ enqueueWave(en.target); waveObserver.unobserve(en.target); }
-  }
-},{root:document.getElementById("chat"),rootMargin:"200px"});
-function observeWaves(){
-  document.querySelectorAll(".aud:not([data-wave])").forEach(b=>waveObserver.observe(b));
-}
-
-document.addEventListener("click",e=>{
-  const playBtn=e.target.closest(".aud-play");
-  if(playBtn){
-    const a=playBtn.closest(".aud").querySelector("audio");
-    if(a.paused){
-      // pause any other playing audio
-      document.querySelectorAll(".aud audio").forEach(o=>{ if(o!==a&&!o.paused){o.pause();} });
-      a.play();
-    } else a.pause();
-    return;
-  }
-  const rateBtn=e.target.closest(".aud-rate");
-  if(rateBtn){
-    const a=rateBtn.closest(".aud").querySelector("audio");
-    let i=RATES.indexOf(a.playbackRate); i=(i+1)%RATES.length;
-    a.playbackRate=RATES[i]; rateBtn.textContent=RATES[i]+"x";
-    return;
-  }
-});
-
-// click / drag on waveform to seek
-function waveSeek(box,clientX){
-  const a=box.querySelector("audio"), wave=box.querySelector(".aud-wave");
-  const r=wave.getBoundingClientRect();
-  const ratio=Math.min(1,Math.max(0,(clientX-r.left)/r.width));
-  if(a.duration) a.currentTime=ratio*a.duration;
-  paintBars(box,ratio);
-}
-document.addEventListener("pointerdown",e=>{
-  const wave=e.target.closest(".aud-wave");
-  if(!wave)return;
-  const box=wave.closest(".aud");
-  waveSeek(box,e.clientX);
-  const move=ev=>waveSeek(box,ev.clientX);
-  const up=()=>{document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);};
-  document.addEventListener("pointermove",move);
-  document.addEventListener("pointerup",up);
-});
-
-function paintBars(box,ratio){
-  const bars=box.querySelectorAll(".aud-bar");
-  const upto=Math.round(ratio*bars.length);
-  bars.forEach((b,i)=>b.classList.toggle("played",i<upto));
-}
-
-// audio events (capture so they catch dynamically added <audio>)
-document.addEventListener("loadedmetadata",e=>{
-  const a=e.target; if(a.tagName!=="AUDIO"||!a.closest(".aud"))return;
-  a.closest(".aud").querySelector(".aud-time").textContent=fmtT(a.duration);
-},true);
-document.addEventListener("timeupdate",e=>{
-  const a=e.target; const box=a.closest&&a.closest(".aud"); if(!box)return;
-  const t=box.querySelector(".aud-time");
-  if(a.duration) paintBars(box,a.currentTime/a.duration);
-  t.textContent=fmtT(a.duration?a.duration-a.currentTime:0);
-},true);
-document.addEventListener("play",e=>{
-  const box=e.target.closest&&e.target.closest(".aud"); if(box)box.querySelector(".aud-play").textContent="⏸";
-},true);
-document.addEventListener("pause",e=>{
-  const box=e.target.closest&&e.target.closest(".aud"); if(box)box.querySelector(".aud-play").textContent="▶";
-},true);
-document.addEventListener("ended",e=>{
-  const box=e.target.closest&&e.target.closest(".aud");
-  if(box){ box.querySelector(".aud-play").textContent="▶"; box.querySelector(".aud-seek").value=0; }
-},true);
-
-function walkEntry(entry,out){
-  return new Promise(res=>{
-    if(entry.isFile){
-      entry.file(f=>{ try{Object.defineProperty(f,"webkitRelativePath",{value:entry.fullPath.replace(/^\//,"")});}catch(_){}
-        out.push(f); res(); });
-    }else if(entry.isDirectory){
-      const rd=entry.createReader();
-      const all=[];
-      const read=()=>rd.readEntries(async ents=>{
-        if(!ents.length){ for(const c of all) await walkEntry(c,out); res(); }
-        else { all.push(...ents); read(); }
-      });
-      read();
-    }else res();
-  });
-}
-</script>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
 </body>
 </html>
