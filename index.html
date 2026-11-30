@@ -73,7 +73,7 @@
 
     <section class="conv" id="conv" hidden>
       <header class="conv-head">
-        <button class="ib back only-mob" id="backBtn" title="Atrás" data-i="back"></button>
+        <button class="ib back only-mob" id="backBtn" title="Atrás"><span class="ic-and" data-i="back"></span><span class="ic-ios" data-i="iosBack"></span></button>
         <button class="ch-click" id="chInfo" title="Info. del chat">
           <span id="chAvatar"></span>
           <span class="ch-meta">
@@ -82,10 +82,10 @@
           </span>
         </button>
         <div class="ch-actions">
-          <button class="ib vid" title="Videollamada" data-deco><span data-i="videocam"></span><span class="caret" data-i="caret"></span></button>
-          <button class="ib only-mob" title="Llamada" data-i="call" data-deco></button>
+          <button class="ib vid" title="Videollamada" data-deco><span class="ic-and" data-i="videocam"></span><span class="ic-ios" data-i="iosVideo"></span><span class="caret ic-and" data-i="caret"></span><span class="caret ic-ios" data-i="iosCaret"></span></button>
+          <button class="ib only-mob ib-call" title="Llamada" data-deco><span class="ic-and" data-i="call"></span><span class="ic-ios" data-i="iosCall"></span></button>
           <button class="ib only-desk" id="searchBtn" title="Buscar" data-i="search"></button>
-          <button class="ib" id="convMenuBtn" title="Menú" data-i="more"></button>
+          <button class="ib" id="convMenuBtn" title="Menú"><span class="ic-and" data-i="more"></span><span class="ic-ios" data-i="moreH"></span></button>
         </div>
         <div class="ch-search" id="chSearch" hidden>
           <button class="ib" id="searchClose" title="Cerrar búsqueda" data-i="back"></button>
@@ -103,13 +103,15 @@
         <div class="ctx" id="ctxBar" hidden></div>
         <div class="authors" id="authors"></div>
         <div class="composer" id="composer">
+          <button class="ib c-plus" id="attachBtnD" title="Adjuntar"><span class="ic-and" data-i="plus"></span><span class="ic-ios" data-i="iosPlus"></span></button>
           <div class="cbar">
-            <button class="ib only-desk" id="attachBtnD" title="Adjuntar" data-i="plus"></button>
-            <button class="ib" id="emojiBtn" title="Emojis" data-i="mood"></button>
+            <button class="ib c-emoji" id="emojiBtn" title="Emojis" data-i="mood"></button>
             <textarea id="input" rows="1" placeholder="Escribe un mensaje" enterkeyhint="send" autocomplete="off"></textarea>
-            <button class="ib only-mob clip" id="attachBtnM" title="Adjuntar" data-i="clip"></button>
-            <button class="ib only-mob" id="camBtn" title="Foto" data-i="camera"></button>
+            <button class="ib c-stk" id="stickerBtn" title="Emojis" data-i="iosSticker"></button>
+            <button class="ib c-clip clip" id="attachBtnM" title="Adjuntar" data-i="clip"></button>
+            <button class="ib c-cam" id="camBtn" title="Foto" data-i="camera"></button>
           </div>
+          <button class="ib c-cam2" id="camBtn2" title="Foto" data-i="iosCamera"></button>
           <button class="send" id="sendBtn" title="Enviar">
             <span class="s-mic" data-i="mic"></span><span class="s-send" data-i="send"></span>
           </button>
