@@ -107,6 +107,17 @@ const ICON = {
   check2: `<svg viewBox="0 0 16 11" aria-hidden="true"><path d="M1.2 6.1 4.2 9.1 11 1.7"/><path d="M7.4 8.3 8.2 9.1 15 1.7"/></svg>`,
   clockSm: `<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6"/><path d="M6 3.4V6l1.8 1.1"/></svg>`,
 };
+Object.assign(ICON, {
+  phone: svg("M16 1H8C6.34 1 5 2.34 5 4v16c0 1.66 1.34 3 3 3h8c1.66 0 3-1.34 3-3V4c0-1.66-1.34-3-3-3zm-2 20h-4v-1h4v1zm3.25-3H6.75V4h10.5v14z"),
+  iosBack: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M15 4.5 7.5 12l7.5 7.5"/></svg>`,
+  iosVideo: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M5.5 6.5h7a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3zM15.5 10.6l4.6-2.9c.6-.4 1.4 0 1.4.8v7c0 .8-.8 1.2-1.4.8l-4.6-2.9"/></svg>`,
+  iosCaret: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7 10l5 5 5-5"/></svg>`,
+  iosCall: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M6.2 3.8h2.6c.5 0 .9.3 1 .8l.8 3.4c.1.4-.1.9-.4 1.1l-1.7 1.2a12 12 0 0 0 5.2 5.2l1.2-1.7c.2-.4.7-.5 1.1-.4l3.4.8c.5.1.8.5.8 1v2.6c0 .9-.7 1.6-1.6 1.6C10.6 19.4 4.6 13.4 4.6 5.4c0-.9.7-1.6 1.6-1.6z"/></svg>`,
+  moreH: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`,
+  iosPlus: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15M4.5 12h15"/></svg>`,
+  iosSticker: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M20 13.5V8.5A4.5 4.5 0 0 0 15.5 4h-7A4.5 4.5 0 0 0 4 8.5v7A4.5 4.5 0 0 0 8.5 20h5zM20 13.5h-3a3.5 3.5 0 0 0-3.5 3.5v3"/></svg>`,
+  iosCamera: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.8A2.3 2.3 0 0 1 5.8 6.5h1.9l1.5-2.2h5.6l1.5 2.2h1.9a2.3 2.3 0 0 1 2.3 2.3v8.9a2.3 2.3 0 0 1-2.3 2.3H5.8a2.3 2.3 0 0 1-2.3-2.3zM12 9.6a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z"/></svg>`,
+});
 const iconImg = (d, color) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='${color}' d='${d}'/></svg>`)}")`;
 
 /* ---------------- doodle wallpaper ---------------- */
@@ -569,6 +580,7 @@ function subtitleText(c) {
 }
 function renderHeader() {
   if (!cur) return;
+  $(".conv-head").classList.toggle("is-direct", cur.type === "direct");
   $("#chAvatar").innerHTML = cAvatar(cur, 40);
   $("#chName").textContent = chatTitle(cur);
   const sub = subtitleText(cur);
@@ -618,7 +630,7 @@ function waveBars(seedStr, n = 34) {
   return out;
 }
 
-function msgHTML(m, prev, c = cur) {
+function msgHTML(m, prev, c = cur, next = null) {
   if (m.kind === "system") return `<div class="sys" data-id="${m.id}"><span>${fmtText(m.text, c)}</span></div>`;
   const me = m.from === c.meId;
   const grp = c.type === "group";
@@ -673,8 +685,11 @@ function msgHTML(m, prev, c = cur) {
   }
 
   const bcls = "bubble" + (isStk ? " stk-b" : "") + (isMedia ? " media" : "");
-  const av = grp && !me && first ? `<span class="avs" data-pid="${p?.id || ""}">${pAvatar(p, 28)}</span>` : "";
-  return `<div class="row ${me ? "out" : "in"}${first ? " first" : ""}${rx ? " has-r" : ""}" data-id="${m.id}">${av}<div class="${bcls}" style="${ncVar(p)}">${b}${rx}<button class="bub-chev" aria-label="Opciones" tabindex="-1">${ICON.chev}</button></div><button class="react-btn" aria-label="Reaccionar" tabindex="-1">${ICON.mood}</button></div>`;
+  const last = !next || next.kind === "system" || next.from !== m.from || startOfDay(next.ts) !== startOfDay(m.ts);
+  let av = "";
+  if (grp && !me && first) av += `<span class="avs avs-first" data-pid="${p?.id || ""}">${pAvatar(p, 28)}</span>`;
+  if (grp && !me && last) av += `<span class="avs avs-last" data-pid="${p?.id || ""}">${pAvatar(p, 30)}</span>`;
+  return `<div class="row ${me ? "out" : "in"}${first ? " first" : ""}${last ? " last" : ""}${rx ? " has-r" : ""}" data-id="${m.id}">${av}<div class="${bcls}" style="${ncVar(p)}">${b}${rx}<button class="bub-chev" aria-label="Opciones" tabindex="-1">${ICON.chev}</button></div><button class="react-btn" aria-label="Reaccionar" tabindex="-1">${ICON.mood}</button></div>`;
 }
 
 function visibleMessages() {
@@ -691,7 +706,8 @@ function renderChat(keepScroll) {
   const list = visibleMessages();
   let html = "", lastDay = null, prev = null;
   const showE2E = cur.showE2E !== false && !ui.search;
-  for (const m of list) {
+  for (let li = 0; li < list.length; li++) {
+    const m = list[li];
     const dk = startOfDay(m.ts);
     if (dk !== lastDay) {
       if (lastDay !== null) html += "</section>";
@@ -700,7 +716,7 @@ function renderChat(keepScroll) {
       lastDay = dk;
       prev = null;
     }
-    html += msgHTML(m, prev);
+    html += msgHTML(m, prev, cur, list[li + 1] || null);
     prev = m;
   }
   if (lastDay !== null) html += "</section>";
@@ -720,6 +736,10 @@ function appendMessage(m) {
   if (startOfDay(prev.ts) !== startOfDay(m.ts)) {
     box.insertAdjacentHTML("beforeend", `<section class="dayg"><div class="day"><span>${dayLabel(m.ts)}</span></div>${msgHTML(m, null)}</section>`);
   } else {
+    if (prev.kind !== "system" && prev.from === m.from) {
+      const prow = sec.querySelector(`[data-id="${prev.id}"]`);
+      if (prow) { prow.classList.remove("last"); prow.querySelector(".avs-last")?.remove(); }
+    }
     sec.insertAdjacentHTML("beforeend", msgHTML(m, prev));
   }
 }
@@ -791,7 +811,7 @@ function updateComposer() {
     else if (s === "__sys") ph = "Texto del aviso…";
     else if (s !== cur.meId) ph = `Mensaje de ${firstName(P(cur, s)?.name)}`;
   }
-  if (isMobile() && ph === "Escribe un mensaje") ph = "Mensaje";
+  if (isMobile() && ph === "Escribe un mensaje") ph = isIOSSkin() ? "" : "Mensaje";
   inp.placeholder = ph;
 }
 
@@ -1608,6 +1628,7 @@ function openListMenu(anchor) {
     { icon: "upload", label: "Importar conversación (.json)", fn: importJSON },
     "-",
     { icon: "theme", label: "Tema", right: THEMES[settings.theme], keep: true, fn: b => { const k = Object.keys(THEMES); settings.theme = k[(k.indexOf(settings.theme) + 1) % k.length]; applyTheme(); ls.set("mywats.settings", settings); b.querySelector(".mi-r").textContent = THEMES[settings.theme]; } },
+    { icon: "phone", label: "Estilo en el móvil", right: SKINS[settings.skin || "auto"], keep: true, fn: b => { const k = Object.keys(SKINS); settings.skin = k[(k.indexOf(settings.skin || "auto") + 1) % k.length]; applySkin(); ls.set("mywats.settings", settings); b.querySelector(".mi-r").textContent = SKINS[settings.skin]; } },
     { icon: "wallpaper", label: "Fondo con dibujos", right: settings.doodles ? "Sí" : "No", keep: true, fn: b => { settings.doodles = !settings.doodles; applyTheme(); ls.set("mywats.settings", settings); b.querySelector(".mi-r").textContent = settings.doodles ? "Sí" : "No"; } },
   ], anchor, { align: "right" });
 }
@@ -1695,6 +1716,15 @@ function demoChat() {
 }
 
 /* ---------------- theme ---------------- */
+const SKINS = { auto: "Automático", ios: "iPhone", android: "Android" };
+const isIOSDevice = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isIOSSkin = () => (settings.skin || "auto") === "ios" || ((settings.skin || "auto") === "auto" && isIOSDevice());
+function applySkin() {
+  const ios = isIOSSkin();
+  document.body.classList.toggle("skin-ios", ios);
+  document.body.classList.toggle("skin-android", !ios);
+  if (cur) updateComposer();
+}
 function applyTheme() {
   const t = settings.theme === "auto" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : settings.theme;
   document.documentElement.dataset.theme = t;
@@ -1890,6 +1920,8 @@ function wire() {
   $("#attachBtnD").onclick = e => openAttachMenu(e.currentTarget);
   $("#attachBtnM").onclick = e => openAttachMenu(e.currentTarget);
   $("#camBtn").onclick = async () => attachPhotos(await pickFiles("image/*", true));
+  $("#camBtn2").onclick = async () => attachPhotos(await pickFiles("image/*", true));
+  $("#stickerBtn").onclick = e => emojiPicker(e.currentTarget, em => insertAtCursor(em), { keep: true });
   $("#ctxBar").addEventListener("click", e => {
     const x = e.target.closest("[data-x]");
     if (x) {
@@ -1959,6 +1991,7 @@ function wire() {
 /* ---------------- boot ---------------- */
 async function boot() {
   applyTheme();
+  applySkin();
   buildDoodles();
   wire();
   try {
