@@ -721,6 +721,7 @@ function renderChat(keepScroll) {
   }
   if (lastDay !== null) html += "</section>";
   else if (showE2E) html += e2eHTML();
+  quietFloatDay(400);
   box.innerHTML = html;
   if (ui.search) $("#searchCount").textContent = `${list.length}`;
   if (keepScroll) box.scrollTop = prevTop;
@@ -747,9 +748,35 @@ function appendMessage(m) {
 function nearBottom() { const b = $("#msgs"); return b.scrollHeight - b.scrollTop - b.clientHeight < 120; }
 function scrollBottom(instant) {
   const b = $("#msgs");
+  quietFloatDay(instant ? 400 : 900);
   requestAnimationFrame(() => { b.scrollTo({ top: b.scrollHeight, behavior: instant ? "auto" : "smooth" }); });
 }
 function updateToBottom() { const b = $("#msgs"); $("#toBottom").hidden = b.scrollHeight - b.scrollTop - b.clientHeight < 300; }
+
+/* floating date chip: shows the date of the messages at the top while the
+   user scrolls, then fades out (like WhatsApp) */
+let floatDayT = 0, floatQuietUntil = 0;
+function quietFloatDay(ms = 600) {
+  floatQuietUntil = performance.now() + ms;
+  const f = $("#floatDay");
+  if (f) f.classList.remove("show");
+}
+function onMsgsScroll() {
+  updateToBottom();
+  const f = $("#floatDay");
+  if (!f || ui.capture || performance.now() < floatQuietUntil) return;
+  const box = $("#msgs");
+  const top = box.scrollTop;
+  let sec = null;
+  for (const s of box.querySelectorAll(".dayg")) { if (s.offsetTop <= top + 4) sec = s; else break; }
+  const chip = sec && sec.querySelector(".day");
+  // hide while the section's own chip is still on screen
+  if (!chip || sec.offsetTop + chip.offsetTop + chip.offsetHeight > top + 2) { f.classList.remove("show"); return; }
+  f.firstElementChild.textContent = chip.textContent;
+  f.classList.add("show");
+  clearTimeout(floatDayT);
+  floatDayT = setTimeout(() => f.classList.remove("show"), 1100);
+}
 
 function jumpTo(id) {
   let row = $(`#msgs [data-id="${id}"]`);
@@ -1793,7 +1820,7 @@ function wire() {
 
   // messages
   const msgs = $("#msgs");
-  msgs.addEventListener("scroll", updateToBottom, { passive: true });
+  msgs.addEventListener("scroll", onMsgsScroll, { passive: true });
   $("#toBottom").onclick = () => scrollBottom();
   let suppressClick = false;
   let lp = null;
