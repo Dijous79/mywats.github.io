@@ -718,7 +718,7 @@ function orderedPeople(c) {
 function renderAuthors() {
   if (!cur) return;
   const sel = currentSender();
-  let h = `<button class="achip ico time${comp.fixedTs ? " set" : ""}" data-a="__time" title="Hora de los mensajes nuevos">${ICON.clock}<span>${comp.fixedTs ? (dayDiff(comp.fixedTs) ? dmy(comp.fixedTs).slice(0, 5) + " " : "") + hhmm(comp.fixedTs) : "Ahora"}</span></button><span class="asep"></span>`;
+  let h = `<button class="achip ico time${comp.fixedTs ? " set" : ""}" data-a="__time" title="Hora de los mensajes nuevos">${ICON.clock}<span>${comp.fixedTs ? (dayDiff(comp.fixedTs) ? dmy(comp.fixedTs).slice(0, 5) + " " : "") + hhmm(comp.fixedTs) : "Ahora"}</span></button><button class="achip ico" data-a="__cap" title="Modo foto: oculta los controles para hacer la captura">${ICON.camera}<span>Modo foto</span></button><span class="asep"></span>`;
   for (const p of orderedPeople(cur)) {
     const me = p.id === cur.meId;
     h += `<button class="achip${p.id === sel ? " on" : ""}" data-a="${p.id}" style="${ncVar(p)}">${pAvatar(p, 26)}<span>${esc(me ? "Tú" : firstName(p.name))}</span></button>`;
@@ -1567,7 +1567,7 @@ function openConvMenu(anchor) {
   menu([
     { icon: "info", label: grp ? "Info. del grupo" : "Info. del contacto", fn: openInfo },
     { icon: "search", label: "Buscar", fn: openSearch },
-    { icon: "eye", label: ui.capture ? "Salir del modo captura" : "Modo captura", right: ui.capture ? "Activo" : "", fn: toggleCapture },
+    { icon: "eye", label: ui.capture ? "Salir del modo foto" : "Modo foto (captura)", right: ui.capture ? "Activo" : "", fn: toggleCapture },
     { icon: "clock", label: "Hora de los mensajes", right: comp.fixedTs ? hhmm(comp.fixedTs) : "Auto", fn: openTimeForComposer },
     { icon: "download", label: "Exportar (.json)", fn: () => exportChat(cur) },
     "-",
@@ -1576,12 +1576,31 @@ function openConvMenu(anchor) {
     ...(isMobile() ? [] : [{ icon: "close", label: "Cerrar chat", fn: closeChat }]),
   ], anchor, { align: "right" });
 }
-function toggleCapture() {
-  ui.capture = !ui.capture;
-  document.body.classList.toggle("capture", ui.capture);
+let captureNav = null;
+function setCapture(on) {
+  if (ui.capture === on) return;
+  ui.capture = on;
+  document.body.classList.toggle("capture", on);
   updateComposer();
-  toast(ui.capture ? "Modo captura: se ocultan los controles extra. Desactívalo desde ⋮" : "Modo captura desactivado");
+  if (on) {
+    closeTransient();
+    $("#input").blur();
+    $$(".row.picked").forEach(r => r.classList.toggle("picked", false));
+    // Android back button / Escape / tapping the header leave photo mode
+    captureNav = () => { captureNav = null; setCapture(false); };
+    navPush(captureNav);
+    toast("Modo foto: haz la captura. Para salir, pulsa atrás o toca el nombre de arriba");
+  } else {
+    if (captureNav) {
+      const f = captureNav;
+      captureNav = null;
+      const i = nav.lastIndexOf(f);
+      if (i === nav.length - 1) navBack(); else if (i >= 0) nav.splice(i, 1);
+    }
+    toast("Modo foto desactivado");
+  }
 }
+function toggleCapture() { setCapture(!ui.capture); }
 function openTimeForComposer() {
   timeSheet({ title: "Hora de los mensajes nuevos", ts: comp.fixedTs || (cur && lastMsg(cur)?.ts) || Date.now(), allowAuto: true, onSave: v => { comp.fixedTs = v; renderAuthors(); } });
 }
@@ -1680,7 +1699,7 @@ function wire() {
 
   // header
   $("#backBtn").onclick = () => navBack();
-  $("#chInfo").onclick = openInfo;
+  $("#chInfo").onclick = () => { if (ui.capture) { setCapture(false); return; } openInfo(); };
   $("#convMenuBtn").onclick = e => openConvMenu(e.currentTarget);
   $("#searchBtn").onclick = openSearch;
   $("#searchClose").onclick = closeSearch;
@@ -1776,6 +1795,7 @@ function wire() {
     if (!b || !cur) return;
     const a = b.dataset.a;
     if (a === "__time") { openTimeForComposer(); return; }
+    if (a === "__cap") { setCapture(true); return; }
     if (a === "__add") { addParticipant(cur); return; }
     if (a !== "__sys" && a === currentSender() && b.classList.contains("on")) { editParticipant(cur, a); return; }
     setSender(a);
@@ -1812,7 +1832,7 @@ function wire() {
   });
   // keep the keyboard open (and focus in the box) when tapping these
   ["#sendBtn", "#authors", "#ctxBar"].forEach(sel => $(sel).addEventListener("pointerdown", e => {
-    if (document.activeElement === inp && !e.target.closest('[data-a="__time"], [data-a="__add"]')) e.preventDefault();
+    if (document.activeElement === inp && !e.target.closest('[data-a="__time"], [data-a="__add"], [data-a="__cap"]')) e.preventDefault();
   }));
   $("#sendBtn").onclick = send;
   $("#emojiBtn").onclick = e => emojiPicker(e.currentTarget, em => insertAtCursor(em), { keep: true });
@@ -1840,6 +1860,7 @@ function wire() {
       const pg = $$(".page").filter(p => !p.classList.contains("out")).pop();
       if (pg) { navBack(); return; }
       if (!$("#chSearch").hidden) closeSearch();
+      else if (ui.capture) setCapture(false);
     }
   });
 

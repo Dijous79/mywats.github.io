@@ -542,7 +542,8 @@ video.photo{cursor:default;background:#000}
   display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 0 8px;
 }
 .authors::-webkit-scrollbar{display:none}
-.capture .authors{display:none}
+.capture .authors,.capture .ctx,.capture .to-bottom{display:none!important}
+.capture .foot.has-ctx .composer{border-radius:26px}
 .achip{
   flex:none;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 3px;border-radius:17px;
   background:var(--bar);border:1px solid var(--chip-b);font-size:13.5px;color:var(--t1);
